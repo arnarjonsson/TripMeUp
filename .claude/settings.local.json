@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet run:*)",
+      "Bash(lsof:*)",
+      "Bash(kill 32060:*)",
+      "Bash(xargs ls:*)",
+      "Bash(dotnet add:*)",
+      "Bash(dotnet build:*)",
+      "Bash(pkill:*)",
+      "Bash(git init:*)",
+      "Bash(git:*)"
+    ]
+  }
+}

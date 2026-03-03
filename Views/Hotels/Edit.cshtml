@@ -1,0 +1,60 @@
+@model TripMeUp.ViewModels.Items.HotelVM
+@{ ViewData["Title"] = "Edit Hotel"; }
+
+<div style="max-width:640px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+        <a href="/Trips/@Model.TripId" class="btn-flat waves-effect" style="padding:0 8px;">
+            <i class="material-icons" style="color:#616161;">arrow_back</i>
+        </a>
+        <h4 style="font-weight:400;color:#212121;margin:0;">Edit Hotel</h4>
+    </div>
+    <div class="card z-depth-1" style="border-radius:8px;">
+        <div class="card-content" style="padding:32px;">
+            <form asp-controller="Hotels" asp-action="Edit" asp-route-tripId="@Model.TripId" asp-route-id="@Model.HotelId" method="post">
+                @Html.AntiForgeryToken()
+                <div class="input-field">
+                    <input asp-for="Name" id="Name" class="active" />
+                    <label for="Name" class="active">Hotel Name</label>
+                </div>
+                <div class="input-field">
+                    <input asp-for="Address" id="Address" class="active" />
+                    <label for="Address" class="active">Address</label>
+                </div>
+                <div class="row" style="margin-bottom:0;">
+                    <div class="col s6" style="padding-right:12px;">
+                        <label style="font-size:12px;color:#616161;display:block;margin-bottom:4px;">Check-In</label>
+                        <input asp-for="CheckInDate" type="date" class="browser-default" style="border:1px solid #9e9e9e;border-radius:4px;padding:10px 12px;width:100%;font-size:14px;margin-bottom:20px;" />
+                    </div>
+                    <div class="col s6" style="padding-left:12px;">
+                        <label style="font-size:12px;color:#616161;display:block;margin-bottom:4px;">Check-Out</label>
+                        <input asp-for="CheckOutDate" type="date" class="browser-default" style="border:1px solid #9e9e9e;border-radius:4px;padding:10px 12px;width:100%;font-size:14px;margin-bottom:20px;" />
+                    </div>
+                </div>
+                <div class="row" style="margin-bottom:0;">
+                    <div class="input-field col s6">
+                        <input asp-for="RoomType" id="RoomType" class="active" />
+                        <label for="RoomType" class="active">Room Type</label>
+                    </div>
+                    <div class="input-field col s6">
+                        <input asp-for="PricePerNight" type="number" step="0.01" min="0" id="PricePerNight" class="active" />
+                        <label for="PricePerNight" class="active">Price/Night ($)</label>
+                    </div>
+                </div>
+                <div class="input-field">
+                    <input asp-for="BookingReference" id="BookingReference" class="active" />
+                    <label for="BookingReference" class="active">Booking Reference</label>
+                </div>
+                <div class="input-field">
+                    <textarea asp-for="Notes" id="Notes" class="materialize-textarea active"></textarea>
+                    <label for="Notes" class="active">Notes</label>
+                </div>
+                <div style="display:flex;gap:12px;margin-top:8px;">
+                    <a href="/Trips/@Model.TripId" class="btn btn-flat waves-effect grey lighten-3" style="flex:1;text-align:center;">Cancel</a>
+                    <button type="submit" class="btn waves-effect waves-light indigo" style="flex:1;">
+                        <i class="material-icons left">save</i>Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

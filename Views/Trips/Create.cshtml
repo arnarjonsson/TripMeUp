@@ -1,0 +1,82 @@
+@model TripMeUp.ViewModels.Trips.CreateTripVM
+@{
+    ViewData["Title"] = "Create Trip";
+    var colors = new[] {
+        ("from-indigo-500 to-violet-600", "linear-gradient(135deg,#6366f1,#7c3aed)"),
+        ("from-rose-500 to-pink-600",     "linear-gradient(135deg,#f43f5e,#db2777)"),
+        ("from-amber-500 to-orange-600",  "linear-gradient(135deg,#f59e0b,#ea580c)"),
+        ("from-emerald-500 to-teal-600",  "linear-gradient(135deg,#10b981,#0d9488)"),
+        ("from-sky-500 to-blue-600",      "linear-gradient(135deg,#0ea5e9,#2563eb)"),
+        ("from-purple-500 to-fuchsia-600","linear-gradient(135deg,#a855f7,#c026d3)"),
+    };
+}
+
+<div style="max-width:640px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+        <a href="/Trips" class="btn-flat waves-effect" style="padding:0 8px;">
+            <i class="material-icons" style="color:#616161;">arrow_back</i>
+        </a>
+        <h4 style="font-weight:400;color:#212121;margin:0;">Create New Trip</h4>
+    </div>
+
+    <div class="card z-depth-1" style="border-radius:8px;">
+        <div class="card-content" style="padding:32px;">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="input-field">
+                    <input asp-for="Name" id="Name" placeholder=" " />
+                    <label for="Name">Trip Name</label>
+                    <span asp-validation-for="Name" class="helper-text red-text"></span>
+                </div>
+
+                <div class="input-field">
+                    <input asp-for="Destination" id="Destination" placeholder=" " />
+                    <label for="Destination">Destination</label>
+                    <span asp-validation-for="Destination" class="helper-text red-text"></span>
+                </div>
+
+                <div class="input-field">
+                    <textarea asp-for="Description" id="Description" class="materialize-textarea"></textarea>
+                    <label for="Description">Description <span style="color:#9e9e9e;">(optional)</span></label>
+                </div>
+
+                <div class="row" style="margin-bottom:0;">
+                    <div class="input-field col s6">
+                        <input asp-for="StartDate" type="date" id="StartDate" class="browser-default" style="border:1px solid #9e9e9e;border-radius:4px;padding:10px 12px;width:100%;font-size:14px;" />
+                        <label for="StartDate" class="active" style="position:static;transform:none;font-size:12px;color:#616161;display:block;margin-bottom:4px;">Start Date</label>
+                        <span asp-validation-for="StartDate" class="helper-text red-text"></span>
+                    </div>
+                    <div class="input-field col s6">
+                        <input asp-for="EndDate" type="date" id="EndDate" class="browser-default" style="border:1px solid #9e9e9e;border-radius:4px;padding:10px 12px;width:100%;font-size:14px;" />
+                        <label for="EndDate" class="active" style="position:static;transform:none;font-size:12px;color:#616161;display:block;margin-bottom:4px;">End Date</label>
+                        <span asp-validation-for="EndDate" class="helper-text red-text"></span>
+                    </div>
+                </div>
+
+                <!-- Cover color picker -->
+                <div style="margin-bottom:24px;" x-data="{ selected: '@Model.CoverColor' }">
+                    <label style="font-size:12px;color:#616161;display:block;margin-bottom:12px;">Cover Color</label>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                        @foreach (var (value, gradient) in colors)
+                        {
+                            <label style="cursor:pointer;">
+                                <input type="radio" asp-for="CoverColor" value="@value" class="browser-default"
+                                       x-model="selected" style="display:none;" />
+                                <div style="width:40px;height:40px;border-radius:50%;background:@gradient;transition:transform 0.15s,box-shadow 0.15s;"
+                                     :style="selected === '@value' ? 'transform:scale(1.15);box-shadow:0 0 0 3px white,0 0 0 5px #3f51b5' : 'opacity:0.8'"></div>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:12px;margin-top:8px;">
+                    <a href="/Trips" class="btn btn-flat waves-effect grey lighten-3" style="flex:1;text-align:center;">Cancel</a>
+                    <button type="submit" class="btn waves-effect waves-light indigo" style="flex:1;">
+                        <i class="material-icons left">add</i>Create Trip
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

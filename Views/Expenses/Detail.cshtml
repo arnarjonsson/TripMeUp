@@ -1,0 +1,95 @@
+@model TripMeUp.ViewModels.Expenses.ExpenseDetailVM
+@{
+    ViewData["Title"] = Model.Expense.Title;
+    var expense = Model.Expense;
+}
+
+<div style="max-width:640px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+        <a href="/Trips/@expense.TripId" class="btn-flat waves-effect" style="padding:0 8px;">
+            <i class="material-icons" style="color:#616161;">arrow_back</i>
+        </a>
+        <h4 style="font-weight:400;color:#212121;margin:0;">@expense.Title</h4>
+    </div>
+
+    <!-- Expense summary card -->
+    <div class="card z-depth-1" style="border-radius:8px;margin-bottom:16px;">
+        <div class="card-content" style="padding:28px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
+                <div>
+                    <span class="chip indigo white-text" style="margin-bottom:12px;">@expense.Category</span>
+                    <p style="font-size:32px;font-weight:700;color:#212121;margin:0;">$@expense.Amount.ToString("N2")</p>
+                    <p style="color:#757575;font-size:14px;margin-top:4px;">
+                        Paid by <strong style="color:#424242;">@expense.PaidBy.DisplayName</strong>
+                        on @expense.Date.ToString("MMM d, yyyy")
+                    </p>
+                    @if (!string.IsNullOrEmpty(expense.ReceiptNote))
+                    {
+                        <p style="color:#9e9e9e;font-size:12px;margin-top:2px;">@expense.ReceiptNote</p>
+                    }
+                </div>
+                <span class="chip grey lighten-2" style="color:#616161;">@expense.SplitType split</span>
+            </div>
+            @if (!string.IsNullOrEmpty(expense.Description))
+            {
+                <p style="color:#616161;font-size:14px;border-top:1px solid #eeeeee;padding-top:16px;margin:0;">@expense.Description</p>
+            }
+        </div>
+    </div>
+
+    <!-- Split summary -->
+    <div class="card z-depth-1" style="border-radius:8px;">
+        <div class="card-content" style="padding:0;">
+            <div style="padding:16px 24px;border-bottom:1px solid #eeeeee;">
+                <h6 style="font-weight:600;color:#212121;margin:0;">Split Summary</h6>
+            </div>
+            <ul class="collection" style="margin:0;border:none;border-radius:0;">
+                @foreach (var split in expense.Splits.OrderBy(s => s.IsPaid))
+                {
+                    <li class="collection-item avatar" style="min-height:64px;padding:12px 24px;">
+                        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#5c6bc0,#7c4dff);display:flex;align-items:center;justify-content:center;position:absolute;left:16px;top:50%;transform:translateY(-50%);">
+                            <span style="color:#fff;font-size:13px;font-weight:700;">@split.User.AvatarInitials</span>
+                        </div>
+                        <span class="title" style="font-size:14px;font-weight:500;color:#212121;">@split.User.DisplayName</span>
+                        @if (split.IsPaid)
+                        {
+                            <p style="margin:0;font-size:12px;color:#2e7d32;">Paid @split.PaidAt?.ToString("MMM d")</p>
+                        }
+                        else if (split.UserId == expense.PaidById)
+                        {
+                            <p style="margin:0;font-size:12px;color:#9e9e9e;">Paid (payer)</p>
+                        }
+                        else
+                        {
+                            <p style="margin:0;font-size:12px;color:#e65100;">Owes</p>
+                        }
+                        <div class="secondary-content" style="display:flex;align-items:center;gap:10px;top:50%;transform:translateY(-50%);">
+                            <span style="font-weight:600;font-size:15px;@(split.IsPaid ? "color:#2e7d32;" : "color:#212121;")">
+                                $@split.Amount.ToString("N2")
+                            </span>
+                            @if (!split.IsPaid && split.UserId != expense.PaidById && (Model.IsTripOwner || split.UserId == Model.CurrentUserId))
+                            {
+                                <form asp-controller="Expenses" asp-action="MarkPaid"
+                                      asp-route-tripId="@expense.TripId" asp-route-id="@expense.Id" method="post" style="margin:0;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="splitUserId" value="@split.UserId" />
+                                    <button type="submit" class="btn btn-small waves-effect waves-light green lighten-1" style="height:28px;line-height:28px;padding:0 12px;font-size:12px;">
+                                        Mark Paid
+                                    </button>
+                                </form>
+                            }
+                            else if (split.IsPaid)
+                            {
+                                <i class="material-icons" style="color:#2e7d32;font-size:20px;">check_circle</i>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+            <div style="padding:14px 24px;background:#f5f5f5;border-top:1px solid #eeeeee;display:flex;justify-content:space-between;border-radius:0 0 8px 8px;">
+                <span style="font-weight:600;color:#424242;">Total</span>
+                <span style="font-weight:700;color:#212121;">$@expense.Amount.ToString("N2")</span>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TripMeUp</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Roboto', sans-serif; background-color: #f5f5f5; }
+        .sidenav { width: 260px; background-color: #283593; }
+        .sidenav .user-view { padding: 20px 16px 12px; background-color: #1a237e; }
+        .sidenav .user-view .name, .sidenav .user-view .email { color: #fff; display: block; }
+        .sidenav .user-view .name { font-weight: 500; font-size: 14px; margin-bottom: 2px; }
+        .sidenav .user-view .email { font-size: 12px; opacity: 0.75; }
+        .sidenav .avatar-circle { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; margin-bottom: 10px; }
+        .sidenav li > a { color: rgba(255,255,255,0.87); font-size: 14px; display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; }
+        .sidenav li > a:hover { background-color: rgba(255,255,255,0.1); }
+        .sidenav li > a i.material-icons { color: rgba(255,255,255,0.7); font-size: 20px; }
+        .sidenav li.active > a { background-color: rgba(255,255,255,0.15); font-weight: 500; }
+        .sidenav .divider { background-color: rgba(255,255,255,0.15); }
+        .sidenav-logout-btn { background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.87); font-size: 14px; font-family: inherit; display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; width: 100%; text-align: left; }
+        .sidenav-logout-btn:hover { background-color: rgba(255,255,255,0.1); }
+        .sidenav-logout-btn i { color: rgba(255,255,255,0.7); font-size: 20px; }
+        @@media only screen and (min-width: 993px) {
+            .page-main { padding-left: 260px; }
+            .mobile-nav { display: none; }
+        }
+        @@media only screen and (max-width: 992px) {
+            .page-main { padding-left: 0; }
+        }
+        .page-main > .inner { padding: 24px; max-width: 1400px; }
+        nav.top-nav { background-color: #283593; }
+        .card { border-radius: 4px; }
+        .btn, .btn-large { border-radius: 4px; letter-spacing: 0.5px; }
+        .input-field label { color: #616161; }
+        .dropdown-content { z-index: 9999 !important; min-width: 160px; border-radius: 4px; }
+        .dropdown-content li > a, .dropdown-content li > span { display: flex; align-items: center; gap: 8px; color: #212121; }
+        .chip { border-radius: 4px; }
+        .status-planning { background-color: #3f51b5; color: #fff; }
+        .status-active { background-color: #00897b; color: #fff; }
+        .status-completed { background-color: #757575; color: #fff; }
+        .cover-card { min-height: 80px; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; padding: 12px 16px; }
+        .tab-btn { padding: 0 16px; height: 48px; line-height: 48px; cursor: pointer; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; border: none; background: none; color: #757575; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+        .tab-btn.active { color: #3f51b5; border-bottom-color: #3f51b5; }
+        .tab-btn:hover:not(.active) { color: #3f51b5; background-color: rgba(63,81,181,0.05); }
+        .tab-bar { display: flex; overflow-x: auto; border-bottom: 1px solid #e0e0e0; background: #fff; }
+        .tab-bar::-webkit-scrollbar { height: 0; }
+        .debt-banner { background-color: #fff8e1; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 0 4px 4px 0; margin-bottom: 16px; }
+        .member-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #5c6bc0, #7e57c2); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <ul id="slide-out" class="sidenav sidenav-fixed">
+        <li>
+            <div class="user-view">
+                <div class="avatar-circle">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "?")</div>
+                <span class="name">@User.Identity?.Name</span>
+                <span class="email">@User.Identity?.Name</span>
+            </div>
+        </li>
+        <li><a href="/Trips" class="waves-effect"><i class="material-icons">flight_takeoff</i>My Trips</a></li>
+        <li><a href="/Trips/Create" class="waves-effect"><i class="material-icons">add_circle_outline</i>New Trip</a></li>
+        <li><div class="divider"></div></li>
+        <li><a href="/Account/Profile" class="waves-effect"><i class="material-icons">person_outline</i>Profile</a></li>
+        <li>
+            <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="sidenav-logout-btn waves-effect">
+                    <i class="material-icons">exit_to_app</i>Sign out
+                </button>
+            </form>
+        </li>
+    </ul>
+
+    <nav class="top-nav mobile-nav z-depth-1">
+        <div class="nav-wrapper" style="padding: 0 12px;">
+            <a href="#" data-target="slide-out" class="sidenav-trigger white-text"><i class="material-icons">menu</i></a>
+            <a href="/Trips" class="brand-logo center white-text" style="font-weight:500;font-size:1.3rem;">
+                <i class="material-icons" style="vertical-align:middle;margin-right:6px;font-size:20px;">explore</i>TripMeUp
+            </a>
+        </div>
+    </nav>
+
+    <main class="page-main">
+        <div class="inner">
+            @await Html.PartialAsync("_Notification")
+            @RenderBody()
+        </div>
+    </main>
+}
+else
+{
+    <nav class="top-nav z-depth-1">
+        <div class="nav-wrapper container">
+            <a href="/" class="brand-logo white-text" style="font-weight:500;font-size:1.4rem;display:flex;align-items:center;gap:8px;">
+                <i class="material-icons" style="font-size:22px;">explore</i>TripMeUp
+            </a>
+            <ul class="right" style="display:flex;align-items:center;gap:4px;height:100%;">
+                <li><a href="/Account/Login" class="white-text" style="font-weight:400;">Sign in</a></li>
+                <li><a href="/Account/Register" class="btn white blue-text darken-3-text waves-effect" style="margin:0 8px;">Get started</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main>
+        @await Html.PartialAsync("_Notification")
+        @RenderBody()
+    </main>
+}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        M.Sidenav.init(document.querySelectorAll('.sidenav'));
+        M.Dropdown.init(document.querySelectorAll('.dropdown-trigger'), { constrainWidth: false, coverTrigger: false });
+        M.FormSelect.init(document.querySelectorAll('select:not(.browser-default)'));
+    });
+</script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

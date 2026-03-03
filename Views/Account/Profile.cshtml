@@ -1,0 +1,35 @@
+@model TripMeUp.Models.ApplicationUser
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<div style="max-width:520px;">
+    <h4 style="font-weight:400;color:#212121;margin-bottom:24px;">Your Profile</h4>
+
+    <div class="card z-depth-1" style="border-radius:8px;">
+        <div class="card-content">
+            <div style="display:flex;align-items:center;gap:20px;margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid #e0e0e0;">
+                <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#5c6bc0,#7e57c2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:28px;flex-shrink:0;">
+                    @Model.AvatarInitials
+                </div>
+                <div>
+                    <p style="font-size:1.1rem;font-weight:500;color:#212121;margin:0;">@Model.DisplayName</p>
+                    <p style="color:#757575;font-size:14px;margin:4px 0 0;">@Model.Email</p>
+                    <p style="color:#9e9e9e;font-size:12px;margin:4px 0 0;">Member since @Model.CreatedAt.ToString("MMMM yyyy")</p>
+                </div>
+            </div>
+
+            <form asp-action="Profile" method="post">
+                @Html.AntiForgeryToken()
+                <div class="input-field">
+                    <i class="material-icons prefix">badge</i>
+                    <input type="text" name="displayName" id="displayName" value="@Model.DisplayName" class="active" />
+                    <label for="displayName" class="active">Display Name</label>
+                </div>
+                <button type="submit" class="btn waves-effect waves-light indigo" style="width:100%;margin-top:8px;">
+                    <i class="material-icons left">save</i>Save changes
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

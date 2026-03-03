@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+.vs/
+
+# Rider / JetBrains
+.idea/
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+
+# Environment / secrets
+appsettings.Development.json
+*.env
+
+# NuGet
+.nuget/
+*.nupkg
+
+# macOS
+.DS_Store
+
+# Logs
+*.log

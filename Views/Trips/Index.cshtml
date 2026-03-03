@@ -1,0 +1,93 @@
+@model List<TripMeUp.Models.Trip>
+@using Microsoft.AspNetCore.Identity
+@using TripMeUp.Helpers
+@inject UserManager<TripMeUp.Models.ApplicationUser> UserManager
+@{
+    ViewData["Title"] = "My Trips";
+    var userId = UserManager.GetUserId(User)!;
+    var currentUser = await UserManager.GetUserAsync(User);
+
+    var colorMap = new Dictionary<string, string> {
+        {"from-indigo-500 to-violet-600", "linear-gradient(135deg, #6366f1, #7c3aed)"},
+        {"from-rose-500 to-pink-600", "linear-gradient(135deg, #f43f5e, #db2777)"},
+        {"from-amber-500 to-orange-600", "linear-gradient(135deg, #f59e0b, #ea580c)"},
+        {"from-emerald-500 to-teal-600", "linear-gradient(135deg, #10b981, #0d9488)"},
+        {"from-sky-500 to-blue-600", "linear-gradient(135deg, #0ea5e9, #2563eb)"},
+        {"from-purple-500 to-fuchsia-600", "linear-gradient(135deg, #a855f7, #c026d3)"},
+    };
+}
+
+<div style="margin-bottom:28px;">
+    <h4 style="font-weight:400;color:#212121;margin:0;">Hey, @(currentUser?.DisplayName ?? "there") 👋</h4>
+    <p style="color:#757575;margin:4px 0 0;">Here are your trips</p>
+</div>
+
+<div class="row">
+    @foreach (var trip in Model)
+    {
+        var totalBudget = trip.Expenses?.Sum(e => e.Amount) ?? 0;
+        var memberCount = trip.Members?.Count(m => m.InviteStatus == TripMeUp.Models.InviteStatus.Accepted) ?? 0;
+        var coverStyle = colorMap.TryGetValue(trip.CoverColor, out var cs) ? cs : "linear-gradient(135deg, #6366f1, #7c3aed)";
+        var statusClass = trip.Status.ToString().ToLower();
+        var flag = FlagHelper.GetFlag(trip.Destination);
+
+        <div class="col s12 m6 l4">
+            <a href="/Trips/@trip.Id" style="display:block;text-decoration:none;margin-bottom:24px;">
+                <div class="card hoverable z-depth-1" style="border-radius:8px;overflow:hidden;transition:box-shadow 0.2s;">
+                    <div class="cover-card" style="background:@coverStyle;min-height:80px;">
+                        <span class="chip status-@statusClass" style="font-size:11px;font-weight:500;height:22px;line-height:22px;">@trip.Status</span>
+                    </div>
+                    <div class="card-content" style="padding:16px;">
+                        <p style="font-size:1.05rem;font-weight:500;color:#212121;margin:0 0 6px;">@trip.Name</p>
+                        <div style="display:flex;align-items:center;gap:6px;color:#757575;font-size:13px;margin-bottom:8px;">
+                            <span style="font-size:18px;line-height:1;">@flag</span>
+                            <span>@trip.Destination</span>
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#9e9e9e;">
+                            <span>@trip.StartDate.ToString("MMM d") – @trip.EndDate.ToString("MMM d, yyyy")</span>
+                            <span style="display:flex;align-items:center;gap:3px;">
+                                <i class="material-icons" style="font-size:14px;">group</i>@memberCount
+                            </span>
+                        </div>
+                        @if (totalBudget > 0)
+                        {
+                            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f5f5f5;display:flex;align-items:center;gap:4px;">
+                                <i class="material-icons" style="font-size:16px;color:#9e9e9e;">account_balance_wallet</i>
+                                <span style="font-size:13px;font-weight:500;color:#424242;">$@totalBudget.ToString("N2") total</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+
+    <!-- New Trip card -->
+    <div class="col s12 m6 l4">
+        <a href="/Trips/Create" style="display:block;text-decoration:none;margin-bottom:24px;">
+            <div class="card z-depth-1" style="border-radius:8px;min-height:180px;display:flex;align-items:center;justify-content:center;border:2px dashed #bdbdbd;background:transparent;transition:all 0.2s;"
+                 onmouseenter="this.style.borderColor='#3f51b5';this.style.background='#e8eaf6'"
+                 onmouseleave="this.style.borderColor='#bdbdbd';this.style.background='transparent'">
+                <div class="center-align">
+                    <div style="width:52px;height:52px;border-radius:50%;background:#e8eaf6;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                        <i class="material-icons indigo-text" style="font-size:26px;">add</i>
+                    </div>
+                    <p style="font-weight:500;color:#616161;margin:0;">New Trip</p>
+                    <p style="font-size:12px;color:#9e9e9e;margin:4px 0 0;">Start planning</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="center-align" style="padding:80px 0;">
+        <i class="material-icons" style="font-size:64px;color:#bdbdbd;">flight_takeoff</i>
+        <h5 style="font-weight:400;color:#424242;margin:16px 0 8px;">No trips yet</h5>
+        <p style="color:#9e9e9e;margin-bottom:28px;">Create your first trip and invite your friends!</p>
+        <a href="/Trips/Create" class="btn btn-large waves-effect waves-light indigo">
+            <i class="material-icons left">add</i>Create a trip
+        </a>
+    </div>
+}

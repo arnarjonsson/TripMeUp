@@ -1,0 +1,504 @@
+@model TripMeUp.ViewModels.Trips.TripDetailVM
+@{
+    ViewData["Title"] = Model.Trip.Name;
+    var trip = Model.Trip;
+    var colorMap = new Dictionary<string, string> {
+        {"from-indigo-500 to-violet-600", "linear-gradient(135deg,#6366f1,#7c3aed)"},
+        {"from-rose-500 to-pink-600",     "linear-gradient(135deg,#f43f5e,#db2777)"},
+        {"from-amber-500 to-orange-600",  "linear-gradient(135deg,#f59e0b,#ea580c)"},
+        {"from-emerald-500 to-teal-600",  "linear-gradient(135deg,#10b981,#0d9488)"},
+        {"from-sky-500 to-blue-600",      "linear-gradient(135deg,#0ea5e9,#2563eb)"},
+        {"from-purple-500 to-fuchsia-600","linear-gradient(135deg,#a855f7,#c026d3)"},
+    };
+    var coverGradient = colorMap.TryGetValue(trip.CoverColor, out var cg) ? cg : "linear-gradient(135deg,#6366f1,#7c3aed)";
+    var statusClass = trip.Status.ToString().ToLower();
+}
+
+<!-- Hero -->
+<div style="background:@coverGradient;border-radius:8px;padding:28px;margin-bottom:24px;color:#fff;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+        <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:13px;opacity:0.85;">
+                <a href="/Trips" style="color:#fff;opacity:0.75;">My Trips</a>
+                <span style="opacity:0.5;">/</span>
+                <span>@trip.Name</span>
+            </div>
+            <h4 style="margin:0 0 12px;font-weight:500;">@trip.Name</h4>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;opacity:0.9;">
+                <span style="display:flex;align-items:center;gap:4px;">
+                    <i class="material-icons" style="font-size:15px;">place</i>@trip.Destination
+                </span>
+                <span style="display:flex;align-items:center;gap:4px;">
+                    <i class="material-icons" style="font-size:15px;">date_range</i>
+                    @trip.StartDate.ToString("MMM d") – @trip.EndDate.ToString("MMM d, yyyy")
+                </span>
+                <span class="chip status-@statusClass" style="font-size:11px;font-weight:500;height:22px;line-height:22px;margin:0;">@trip.Status</span>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+            <a href="/Trips/@trip.Id/ExportPdf" class="btn-flat waves-effect" style="color:#fff;background:rgba(255,255,255,0.2);border-radius:4px;white-space:nowrap;">
+                <i class="material-icons left">picture_as_pdf</i>Export PDF
+            </a>
+            @if (Model.IsOwner)
+            {
+                <a href="/Trips/@trip.Id/Edit" class="btn-flat waves-effect" style="color:#fff;background:rgba(255,255,255,0.2);border-radius:4px;white-space:nowrap;">
+                    <i class="material-icons left">edit</i>Edit
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+    <!-- Main tabs -->
+    <div style="flex:1;min-width:0;" x-data="{ tab: 'overview' }">
+        <div class="card z-depth-1" style="border-radius:8px;">
+            <!-- Tab bar -->
+            @{
+                var tlItems = new List<(DateTime Date, string Icon, string Color, string Title, string Sub)>();
+                foreach (var f in trip.Flights.OrderBy(x => x.DepartureTime))
+                    tlItems.Add((f.DepartureTime, "flight", "#1976d2",
+                        $"{f.Airline} {f.FlightNumber}",
+                        $"{f.DepartureAirport} → {f.ArrivalAirport} · {f.DepartureTime:HH:mm}"));
+                foreach (var h in trip.Hotels)
+                {
+                    tlItems.Add((h.CheckInDate, "hotel", "#00897b", h.Name, $"Check in · {h.TotalNights} night{(h.TotalNights != 1 ? "s" : "")}"));
+                    tlItems.Add((h.CheckOutDate, "meeting_room", "#546e7a", h.Name, "Check out"));
+                }
+                foreach (var a in trip.Activities.OrderBy(x => x.Date))
+                    tlItems.Add((a.Date, "local_activity", "#e53935", a.Name,
+                        string.IsNullOrEmpty(a.Location) ? "" : a.Location));
+                foreach (var c in trip.RentalCars)
+                {
+                    tlItems.Add((c.PickupDate, "directions_car", "#f57c00",
+                        $"{c.Company} – {c.CarType}", $"Pickup · {c.PickupLocation}"));
+                    tlItems.Add((c.DropoffDate, "directions_car", "#9e9e9e",
+                        $"{c.Company} – {c.CarType}", $"Return · {c.DropoffLocation}"));
+                }
+                var days = tlItems.OrderBy(i => i.Date).GroupBy(i => i.Date.Date).ToList();
+            }
+            <div class="tab-bar">
+                @foreach (var t in new[] {
+                    ("overview","Overview"),
+                    ("itinerary","Itinerary"),
+                    ("flights","Flights"),
+                    ("hotels","Hotels"),
+                    ("activities","Activities"),
+                    ("cars","Rental Cars"),
+                    ("expenses","Expenses")
+                })
+                {
+                    <button @@click="tab = '@t.Item1'"
+                            :class="tab === '@t.Item1' ? 'tab-btn active' : 'tab-btn'"
+                            class="tab-btn">
+                        @t.Item2
+                    </button>
+                }
+            </div>
+
+            <!-- Overview -->
+            <div x-show="tab === 'overview'" style="padding:24px;">
+                @if (!string.IsNullOrEmpty(trip.Description))
+                {
+                    <p style="color:#616161;margin-bottom:20px;">@trip.Description</p>
+                }
+                @{
+                    int tripNights = (int)(trip.EndDate - trip.StartDate).TotalDays;
+                    var stats = new[] {
+                        ("flight",             "#1976d2", trip.Flights.Count.ToString(),   "Flight"   + (trip.Flights.Count   != 1 ? "s" : "")),
+                        ("hotel",              "#00897b", trip.Hotels.Count.ToString(),    "Hotel"    + (trip.Hotels.Count    != 1 ? "s" : "")),
+                        ("local_activity",     "#e53935", trip.Activities.Count.ToString(),"Activit"  + (trip.Activities.Count != 1 ? "y" : "ies")),
+                        ("directions_car",     "#f57c00", trip.RentalCars.Count.ToString(),"Rental Car"+ (trip.RentalCars.Count != 1 ? "s" : "")),
+                        ("account_balance_wallet","#7b1fa2",trip.Expenses.Count.ToString(),"Expense"  + (trip.Expenses.Count  != 1 ? "s" : "")),
+                        ("nights_stay",        "#283593", tripNights.ToString(),           "Night"    + (tripNights != 1 ? "s" : "")),
+                    };
+                }
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;">
+                    @foreach (var s in stats)
+                    {
+                        <div style="background:#f9f9f9;border-radius:8px;padding:16px 12px;text-align:center;border-top:3px solid @s.Item2;">
+                            <i class="material-icons" style="color:@s.Item2;font-size:22px;display:block;margin-bottom:4px;">@s.Item1</i>
+                            <p style="font-size:20px;font-weight:700;color:#212121;margin:0;">@s.Item3</p>
+                            <p style="font-size:11px;color:#9e9e9e;margin:2px 0 0;">@s.Item4</p>
+                        </div>
+                    }
+                </div>
+                @if (Model.BudgetByCategory.Any())
+                {
+                    <h6 style="font-weight:500;color:#212121;margin-bottom:16px;">Budget Summary</h6>
+                    var total = Model.TotalBudget > 0 ? Model.TotalBudget : 1m;
+                    @foreach (var cat in Model.BudgetByCategory)
+                    {
+                        var pct = (int)(cat.Value / total * 100);
+                        <div style="margin-bottom:14px;">
+                            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                                <span style="color:#616161;">@cat.Key</span>
+                                <span style="font-weight:500;color:#212121;">$@cat.Value.ToString("N2")</span>
+                            </div>
+                            <div class="progress" style="height:6px;border-radius:3px;background:#e0e0e0;margin:0;">
+                                <div class="determinate indigo" style="width:@pct%;border-radius:3px;"></div>
+                            </div>
+                        </div>
+                    }
+                    <div style="display:flex;justify-content:space-between;padding-top:12px;border-top:1px solid #f5f5f5;margin-top:4px;">
+                        <span style="font-weight:500;color:#212121;">Total</span>
+                        <span style="font-weight:700;color:#3f51b5;">$@Model.TotalBudget.ToString("N2")</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Itinerary -->
+            <div x-show="tab === 'itinerary'" x-cloak style="padding:24px;">
+                @if (days.Any())
+                {
+                    <div style="position:relative;padding-left:36px;">
+                        <div style="position:absolute;left:14px;top:6px;bottom:6px;width:2px;background:#e0e0e0;border-radius:1px;"></div>
+                        @foreach (var day in days)
+                        {
+                            <div style="position:relative;margin-bottom:4px;">
+                                <div style="position:absolute;left:-28px;top:1px;width:12px;height:12px;border-radius:50%;background:#e0e0e0;border:2px solid #fff;box-shadow:0 0 0 2px #e0e0e0;"></div>
+                                <p style="font-size:11px;font-weight:600;color:#9e9e9e;letter-spacing:0.5px;text-transform:uppercase;margin:0 0 8px;">
+                                    @day.Key.ToString("ddd, MMM d")
+                                </p>
+                            </div>
+                            @foreach (var item in day)
+                            {
+                                <div style="position:relative;display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;">
+                                    <div style="position:absolute;left:-36px;top:0;width:28px;height:28px;border-radius:50%;background:@item.Color;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,0.2);">
+                                        <i class="material-icons" style="font-size:14px;color:#fff;">@item.Icon</i>
+                                    </div>
+                                    <div style="background:#f9f9f9;border-radius:6px;padding:8px 12px;flex:1;border-left:3px solid @item.Color;">
+                                        <p style="font-size:13px;font-weight:500;color:#212121;margin:0;">@item.Title</p>
+                                        @if (!string.IsNullOrEmpty(item.Sub))
+                                        {
+                                            <p style="font-size:11px;color:#757575;margin:2px 0 0;">@item.Sub</p>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            <div style="margin-bottom:12px;"></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">event_note</i>
+                        <p style="color:#9e9e9e;margin:8px 0 0;font-size:14px;">No events yet. Add flights, hotels or activities to build your itinerary.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Flights -->
+            <div x-show="tab === 'flights'" x-cloak style="padding:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Flights (@trip.Flights.Count)</h6>
+                    <a href="/Trips/@trip.Id/Flights/Create" class="btn waves-effect waves-light indigo darken-1 btn-small">
+                        <i class="material-icons left">add</i>Add Flight
+                    </a>
+                </div>
+                @if (trip.Flights.Any())
+                {
+                    @foreach (var f in trip.Flights.OrderBy(x => x.DepartureTime))
+                    {
+                        <div class="card z-depth-0" style="border:1px solid #e0e0e0;border-radius:6px;margin-bottom:10px;">
+                            <div class="card-content" style="padding:14px 16px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                    <div style="display:flex;align-items:center;gap:12px;">
+                                        <div style="width:40px;height:40px;border-radius:50%;background:#e3f2fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                            <i class="material-icons" style="color:#1976d2;font-size:20px;">flight</i>
+                                        </div>
+                                        <div>
+                                            <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">@f.Airline <span style="font-weight:400;color:#9e9e9e;">@f.FlightNumber</span></p>
+                                            <p style="color:#757575;font-size:13px;margin:2px 0 0;">@f.DepartureAirport → @f.ArrivalAirport</p>
+                                        </div>
+                                    </div>
+                                    <div style="text-align:right;flex-shrink:0;">
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">$@f.Price.ToString("N2")</p>
+                                        <p style="color:#9e9e9e;font-size:12px;margin:2px 0 0;">@f.DepartureTime.ToString("MMM d, HH:mm")</p>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(f.BookingReference))
+                                {
+                                    <p style="font-size:11px;color:#bdbdbd;margin:8px 0 0;">Ref: @f.BookingReference</p>
+                                }
+                                <div style="display:flex;gap:8px;margin-top:10px;">
+                                    <a href="/Trips/@trip.Id/Flights/@f.Id/Edit" class="btn-flat btn-small waves-effect indigo-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Edit</a>
+                                    <form asp-controller="Flights" asp-action="Delete" asp-route-tripId="@trip.Id" asp-route-id="@f.Id" method="post" class="inline" onsubmit="return confirm('Remove this flight?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-flat btn-small waves-effect red-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">flight</i>
+                        <p style="color:#9e9e9e;font-size:14px;margin:8px 0 0;">No flights added yet.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Hotels -->
+            <div x-show="tab === 'hotels'" x-cloak style="padding:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Hotels (@trip.Hotels.Count)</h6>
+                    <a href="/Trips/@trip.Id/Hotels/Create" class="btn waves-effect waves-light indigo darken-1 btn-small">
+                        <i class="material-icons left">add</i>Add Hotel
+                    </a>
+                </div>
+                @if (trip.Hotels.Any())
+                {
+                    @foreach (var h in trip.Hotels.OrderBy(x => x.CheckInDate))
+                    {
+                        <div class="card z-depth-0" style="border:1px solid #e0e0e0;border-radius:6px;margin-bottom:10px;">
+                            <div class="card-content" style="padding:14px 16px;">
+                                <div style="display:flex;justify-content:space-between;gap:12px;">
+                                    <div>
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">@h.Name</p>
+                                        <p style="color:#757575;font-size:13px;margin:3px 0;">@h.Address</p>
+                                        <p style="color:#757575;font-size:13px;margin:0;">@h.CheckInDate.ToString("MMM d") – @h.CheckOutDate.ToString("MMM d") (@h.TotalNights nights)</p>
+                                        @if (!string.IsNullOrEmpty(h.RoomType))
+                                        {
+                                            <p style="color:#9e9e9e;font-size:12px;margin:3px 0 0;">@h.RoomType</p>
+                                        }
+                                    </div>
+                                    <div style="text-align:right;flex-shrink:0;">
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">$@h.TotalPrice.ToString("N2")</p>
+                                        <p style="color:#9e9e9e;font-size:12px;margin:3px 0 0;">$@h.PricePerNight.ToString("N2")/night</p>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;margin-top:10px;">
+                                    <a href="/Trips/@trip.Id/Hotels/@h.Id/Edit" class="btn-flat btn-small waves-effect indigo-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Edit</a>
+                                    <form asp-controller="Hotels" asp-action="Delete" asp-route-tripId="@trip.Id" asp-route-id="@h.Id" method="post" class="inline" onsubmit="return confirm('Remove this hotel?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-flat btn-small waves-effect red-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">hotel</i>
+                        <p style="color:#9e9e9e;font-size:14px;margin:8px 0 0;">No hotels added yet.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Activities -->
+            <div x-show="tab === 'activities'" x-cloak style="padding:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Activities (@trip.Activities.Count)</h6>
+                    <a href="/Trips/@trip.Id/Activities/Create" class="btn waves-effect waves-light indigo darken-1 btn-small">
+                        <i class="material-icons left">add</i>Add Activity
+                    </a>
+                </div>
+                @if (trip.Activities.Any())
+                {
+                    @foreach (var a in trip.Activities.OrderBy(x => x.Date))
+                    {
+                        <div class="card z-depth-0" style="border:1px solid #e0e0e0;border-radius:6px;margin-bottom:10px;">
+                            <div class="card-content" style="padding:14px 16px;">
+                                <div style="display:flex;justify-content:space-between;gap:12px;">
+                                    <div>
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">@a.Name</p>
+                                        @if (!string.IsNullOrEmpty(a.Location))
+                                        {
+                                            <p style="color:#757575;font-size:13px;margin:3px 0 0;display:flex;align-items:center;gap:3px;">
+                                                <i class="material-icons" style="font-size:13px;">place</i>@a.Location
+                                            </p>
+                                        }
+                                        <p style="color:#9e9e9e;font-size:12px;margin:3px 0 0;">@a.Date.ToString("MMM d, yyyy")</p>
+                                    </div>
+                                    <p style="font-weight:500;color:#212121;margin:0;font-size:14px;flex-shrink:0;">$@a.Price.ToString("N2")</p>
+                                </div>
+                                <div style="display:flex;gap:8px;margin-top:10px;">
+                                    <a href="/Trips/@trip.Id/Activities/@a.Id/Edit" class="btn-flat btn-small waves-effect indigo-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Edit</a>
+                                    <form asp-controller="Activities" asp-action="Delete" asp-route-tripId="@trip.Id" asp-route-id="@a.Id" method="post" class="inline" onsubmit="return confirm('Remove this activity?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-flat btn-small waves-effect red-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">local_activity</i>
+                        <p style="color:#9e9e9e;font-size:14px;margin:8px 0 0;">No activities planned yet.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Rental Cars -->
+            <div x-show="tab === 'cars'" x-cloak style="padding:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Rental Cars (@trip.RentalCars.Count)</h6>
+                    <a href="/Trips/@trip.Id/RentalCars/Create" class="btn waves-effect waves-light indigo darken-1 btn-small">
+                        <i class="material-icons left">add</i>Add Car
+                    </a>
+                </div>
+                @if (trip.RentalCars.Any())
+                {
+                    @foreach (var c in trip.RentalCars.OrderBy(x => x.PickupDate))
+                    {
+                        <div class="card z-depth-0" style="border:1px solid #e0e0e0;border-radius:6px;margin-bottom:10px;">
+                            <div class="card-content" style="padding:14px 16px;">
+                                <div style="display:flex;justify-content:space-between;gap:12px;">
+                                    <div>
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">@c.Company – @c.CarType</p>
+                                        <p style="color:#757575;font-size:13px;margin:3px 0;">@c.PickupLocation → @c.DropoffLocation</p>
+                                        <p style="color:#9e9e9e;font-size:12px;margin:0;">@c.PickupDate.ToString("MMM d") – @c.DropoffDate.ToString("MMM d") (@c.TotalDays days)</p>
+                                    </div>
+                                    <div style="text-align:right;flex-shrink:0;">
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">$@c.TotalPrice.ToString("N2")</p>
+                                        <p style="color:#9e9e9e;font-size:12px;margin:3px 0 0;">$@c.PricePerDay.ToString("N2")/day</p>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:8px;margin-top:10px;">
+                                    <a href="/Trips/@trip.Id/RentalCars/@c.Id/Edit" class="btn-flat btn-small waves-effect indigo-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Edit</a>
+                                    <form asp-controller="RentalCars" asp-action="Delete" asp-route-tripId="@trip.Id" asp-route-id="@c.Id" method="post" class="inline" onsubmit="return confirm('Remove this rental car?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-flat btn-small waves-effect red-text" style="padding:0 8px;height:28px;line-height:28px;font-size:12px;">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">directions_car</i>
+                        <p style="color:#9e9e9e;font-size:14px;margin:8px 0 0;">No rental cars added yet.</p>
+                    </div>
+                }
+            </div>
+
+            <!-- Expenses -->
+            <div x-show="tab === 'expenses'" x-cloak style="padding:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Expenses (@trip.Expenses.Count)</h6>
+                    <a href="/Trips/@trip.Id/Expenses/Create" class="btn waves-effect waves-light indigo darken-1 btn-small">
+                        <i class="material-icons left">add</i>Add Expense
+                    </a>
+                </div>
+
+                @if (Model.SimplifiedDebts.Any())
+                {
+                    <div class="debt-banner">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                            <i class="material-icons" style="color:#f57f17;font-size:18px;">swap_horiz</i>
+                            <span style="font-weight:500;font-size:14px;color:#e65100;">Who owes what</span>
+                        </div>
+                        @foreach (var debt in Model.SimplifiedDebts)
+                        {
+                            <p style="margin:4px 0;font-size:13px;color:#795548;">
+                                <strong>@debt.FromName</strong> owes <strong>@debt.ToName</strong>
+                                <strong style="color:#e65100;"> $@debt.Amount.ToString("N2")</strong>
+                            </p>
+                        }
+                    </div>
+                }
+
+                @if (trip.Expenses.Any())
+                {
+                    <ul class="collection" style="border-radius:6px;border:1px solid #e0e0e0;margin:0;">
+                        @foreach (var e in trip.Expenses.OrderByDescending(x => x.Date))
+                        {
+                            <li class="collection-item" style="padding:0;">
+                                <a href="/Trips/@trip.Id/Expenses/@e.Id" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;text-decoration:none;color:inherit;">
+                                    <div>
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">@e.Title</p>
+                                        <p style="color:#9e9e9e;font-size:12px;margin:2px 0 0;">@e.Category · Paid by @e.PaidBy.DisplayName · @e.Date.ToString("MMM d")</p>
+                                    </div>
+                                    <div style="text-align:right;flex-shrink:0;">
+                                        <p style="font-weight:500;color:#212121;margin:0;font-size:14px;">$@e.Amount.ToString("N2")</p>
+                                        <p style="color:#9e9e9e;font-size:11px;margin:2px 0 0;">@e.SplitType split</p>
+                                    </div>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="center-align" style="padding:32px 0;">
+                        <i class="material-icons" style="font-size:48px;color:#bdbdbd;">receipt_long</i>
+                        <p style="color:#9e9e9e;font-size:14px;margin:8px 0 0;">No expenses tracked yet.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Members sidebar -->
+    <div style="width:280px;flex-shrink:0;" x-data="{ inviteOpen: false }">
+        <div class="card z-depth-1" style="border-radius:8px;position:sticky;top:16px;">
+            <div class="card-content" style="padding:20px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h6 style="font-weight:500;color:#212121;margin:0;">Members</h6>
+                    @if (Model.IsOwner)
+                    {
+                        <button @@click="inviteOpen = !inviteOpen" class="btn-flat btn-small waves-effect indigo-text" style="font-size:12px;padding:0 8px;">
+                            <i class="material-icons left tiny">person_add</i>Invite
+                        </button>
+                    }
+                </div>
+
+                <ul class="collection" style="border:none;margin:0;">
+                    @foreach (var member in trip.Members.OrderBy(m => m.Role))
+                    {
+                        <li class="collection-item avatar" style="padding-left:72px;min-height:56px;border:none;padding-bottom:8px;padding-top:8px;">
+                            <div class="member-avatar" style="position:absolute;left:16px;top:8px;">@member.User.AvatarInitials</div>
+                            <span class="title" style="font-weight:500;font-size:13px;color:#212121;">@member.User.DisplayName</span>
+                            <p style="font-size:11px;color:#9e9e9e;margin:2px 0 0;">
+                                @member.Role
+                                @if (member.InviteStatus == TripMeUp.Models.InviteStatus.Pending)
+                                {
+                                    <span style="color:#ff9800;"> · Pending</span>
+                                }
+                            </p>
+                            @if (member.UserId == Model.CurrentUserId && member.InviteStatus == TripMeUp.Models.InviteStatus.Pending)
+                            {
+                                <div class="secondary-content">
+                                    <form asp-controller="Trips" asp-action="AcceptMembership" asp-route-id="@trip.Id" method="post" style="margin:0;">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-flat btn-small waves-effect indigo-text" style="font-size:11px;padding:0 6px;height:24px;line-height:24px;">Accept</button>
+                                    </form>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                @if (Model.IsOwner)
+                {
+                    <div x-show="inviteOpen" x-cloak style="border-top:1px solid #e0e0e0;padding-top:16px;margin-top:8px;">
+                        <form asp-controller="Trips" asp-action="Invite" asp-route-id="@trip.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="TripId" value="@trip.Id" />
+                            <div class="input-field" style="margin-top:0;">
+                                <i class="material-icons prefix" style="font-size:18px;top:8px;">email</i>
+                                <input type="email" name="Email" required id="invite-email" style="font-size:13px;" />
+                                <label for="invite-email" style="font-size:13px;">friend@email.com</label>
+                            </div>
+                            <div style="display:flex;gap:8px;margin-top:-8px;">
+                                <button type="button" @@click="inviteOpen = false" class="btn-flat btn-small waves-effect grey-text" style="flex:1;">Cancel</button>
+                                <button type="submit" class="btn btn-small waves-effect waves-light indigo" style="flex:1;">Send</button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
