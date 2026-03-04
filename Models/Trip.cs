@@ -13,6 +13,7 @@ public class Trip
     public string OwnerId { get; set; } = string.Empty;
     public TripStatus Status { get; set; } = TripStatus.Planning;
     public string CoverColor { get; set; } = "from-indigo-500 to-violet-600";
+    public string? Slug { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ApplicationUser Owner { get; set; } = null!;

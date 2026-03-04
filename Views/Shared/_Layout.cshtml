@@ -11,21 +11,31 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         [x-cloak] { display: none !important; }
-        body { font-family: 'Roboto', sans-serif; background-color: #f5f5f5; }
-        .sidenav { width: 260px; background-color: #283593; }
-        .sidenav .user-view { padding: 20px 16px 12px; background-color: #1a237e; }
+        body { font-family: 'Roboto', sans-serif; background-color: #f4f5fa; }
+
+        /* Sidenav */
+        .sidenav { width: 260px; background: linear-gradient(180deg, #1a1a3e 0%, #283593 100%); }
+        .sidenav .brand-area { padding: 24px 20px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 8px; }
+        .sidenav .brand-area .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #ffeb3b, #ff9800); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(255,235,59,0.4); }
+        .sidenav .brand-area .brand-icon i { color: #1a1a3e; font-size: 20px; }
+        .sidenav .brand-area .brand-text { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
+        .sidenav .user-view { padding: 16px 20px 12px; }
         .sidenav .user-view .name, .sidenav .user-view .email { color: #fff; display: block; }
         .sidenav .user-view .name { font-weight: 500; font-size: 14px; margin-bottom: 2px; }
-        .sidenav .user-view .email { font-size: 12px; opacity: 0.75; }
-        .sidenav .avatar-circle { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; margin-bottom: 10px; }
-        .sidenav li > a { color: rgba(255,255,255,0.87); font-size: 14px; display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; }
-        .sidenav li > a:hover { background-color: rgba(255,255,255,0.1); }
-        .sidenav li > a i.material-icons { color: rgba(255,255,255,0.7); font-size: 20px; }
-        .sidenav li.active > a { background-color: rgba(255,255,255,0.15); font-weight: 500; }
-        .sidenav .divider { background-color: rgba(255,255,255,0.15); }
-        .sidenav-logout-btn { background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.87); font-size: 14px; font-family: inherit; display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; width: 100%; text-align: left; }
-        .sidenav-logout-btn:hover { background-color: rgba(255,255,255,0.1); }
-        .sidenav-logout-btn i { color: rgba(255,255,255,0.7); font-size: 20px; }
+        .sidenav .user-view .email { font-size: 12px; opacity: 0.6; }
+        .sidenav .avatar-circle { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #ffeb3b, #ff9800); color: #1a1a3e; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; margin-bottom: 10px; box-shadow: 0 3px 10px rgba(255,235,59,0.4); }
+        .sidenav .nav-section-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.35); padding: 12px 20px 4px; }
+        .sidenav li > a { color: rgba(255,255,255,0.8); font-size: 14px; display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 44px; border-radius: 0 24px 24px 0; margin-right: 12px; transition: all 0.18s; }
+        .sidenav li > a:hover { background-color: rgba(255,255,255,0.1); color: #fff; }
+        .sidenav li > a i.material-icons { color: rgba(255,255,255,0.55); font-size: 20px; transition: color 0.18s; }
+        .sidenav li > a:hover i.material-icons { color: rgba(255,255,255,0.9); }
+        .sidenav li.active > a { background: rgba(255,255,255,0.15); font-weight: 600; color: #fff; }
+        .sidenav li.active > a i.material-icons { color: #ffeb3b; }
+        .sidenav .divider { background-color: rgba(255,255,255,0.1); margin: 8px 0; }
+        .sidenav-logout-btn { background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.7); font-size: 14px; font-family: inherit; display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 44px; width: 100%; text-align: left; transition: all 0.18s; border-radius: 0 24px 24px 0; margin-right: 12px; }
+        .sidenav-logout-btn:hover { background-color: rgba(255,255,255,0.1); color: #fff; }
+        .sidenav-logout-btn i { color: rgba(255,255,255,0.55); font-size: 20px; }
+
         @@media only screen and (min-width: 993px) {
             .page-main { padding-left: 260px; }
             .mobile-nav { display: none; }
@@ -33,25 +43,52 @@
         @@media only screen and (max-width: 992px) {
             .page-main { padding-left: 0; }
         }
-        .page-main > .inner { padding: 24px; max-width: 1400px; }
-        nav.top-nav { background-color: #283593; }
-        .card { border-radius: 4px; }
-        .btn, .btn-large { border-radius: 4px; letter-spacing: 0.5px; }
-        .input-field label { color: #616161; }
-        .dropdown-content { z-index: 9999 !important; min-width: 160px; border-radius: 4px; }
+        .page-main > .inner { padding: 28px 24px; max-width: 1400px; }
+
+        /* Top nav */
+        nav.top-nav { background: linear-gradient(90deg, #1a1a3e, #283593); box-shadow: 0 2px 16px rgba(26,26,62,0.3) !important; }
+
+        /* Cards */
+        .card { border-radius: 12px; }
+        .btn, .btn-large { border-radius: 8px; letter-spacing: 0.4px; font-weight: 500; }
+        .btn-small { border-radius: 6px; }
+
+        /* Inputs */
+        .input-field label { color: #757575; }
+
+        /* Dropdowns */
+        .dropdown-content { z-index: 9999 !important; min-width: 160px; border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.12) !important; }
         .dropdown-content li > a, .dropdown-content li > span { display: flex; align-items: center; gap: 8px; color: #212121; }
-        .chip { border-radius: 4px; }
-        .status-planning { background-color: #3f51b5; color: #fff; }
-        .status-active { background-color: #00897b; color: #fff; }
-        .status-completed { background-color: #757575; color: #fff; }
-        .cover-card { min-height: 80px; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; padding: 12px 16px; }
-        .tab-btn { padding: 0 16px; height: 48px; line-height: 48px; cursor: pointer; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; border: none; background: none; color: #757575; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+
+        /* Status chips */
+        .chip { border-radius: 20px; font-weight: 600; }
+        .status-planning { background: linear-gradient(135deg, #5c6bc0, #3f51b5); color: #fff; }
+        .status-active { background: linear-gradient(135deg, #26a69a, #00897b); color: #fff; }
+        .status-completed { background: #eeeeee; color: #757575; }
+
+        /* Trip detail */
+        .cover-card { min-height: 80px; border-radius: 12px 12px 0 0; display: flex; align-items: flex-end; padding: 12px 16px; }
+
+        /* Tab bar */
+        .tab-btn { padding: 0 16px; height: 48px; line-height: 48px; cursor: pointer; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; border: none; background: none; color: #9e9e9e; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
         .tab-btn.active { color: #3f51b5; border-bottom-color: #3f51b5; }
-        .tab-btn:hover:not(.active) { color: #3f51b5; background-color: rgba(63,81,181,0.05); }
-        .tab-bar { display: flex; overflow-x: auto; border-bottom: 1px solid #e0e0e0; background: #fff; }
+        .tab-btn:hover:not(.active) { color: #3f51b5; background-color: rgba(63,81,181,0.06); }
+        .tab-bar { display: flex; overflow-x: auto; border-bottom: 1px solid #e8e8e8; background: #fff; border-radius: 12px 12px 0 0; }
         .tab-bar::-webkit-scrollbar { height: 0; }
-        .debt-banner { background-color: #fff8e1; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 0 4px 4px 0; margin-bottom: 16px; }
+
+        /* Debt banner */
+        .debt-banner { background: linear-gradient(135deg, #fffde7, #fff8e1); border-left: 4px solid #ffc107; padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(255,193,7,0.12); }
+
+        /* Member avatars */
         .member-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #5c6bc0, #7e57c2); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+
+        /* Global transitions */
+        a { transition: opacity 0.15s; }
+        .hoverable { transition: box-shadow 0.22s, transform 0.22s !important; }
+        .hoverable:hover { box-shadow: 0 12px 32px rgba(0,0,0,0.12) !important; }
+
+        /* Notification polish */
+        .card-panel { border-radius: 10px !important; }
     </style>
 </head>
 <body>
@@ -60,15 +97,23 @@
 {
     <ul id="slide-out" class="sidenav sidenav-fixed">
         <li>
+            <div class="brand-area">
+                <div class="brand-icon"><i class="material-icons">explore</i></div>
+                <span class="brand-text">TripMeUp</span>
+            </div>
+        </li>
+        <li>
             <div class="user-view">
                 <div class="avatar-circle">@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "?")</div>
                 <span class="name">@User.Identity?.Name</span>
-                <span class="email">@User.Identity?.Name</span>
+                <span class="email">Traveller</span>
             </div>
         </li>
+        <li><div class="nav-section-label">Navigate</div></li>
         <li><a href="/Trips" class="waves-effect"><i class="material-icons">flight_takeoff</i>My Trips</a></li>
         <li><a href="/Trips/Create" class="waves-effect"><i class="material-icons">add_circle_outline</i>New Trip</a></li>
         <li><div class="divider"></div></li>
+        <li><div class="nav-section-label">Account</div></li>
         <li><a href="/Account/Profile" class="waves-effect"><i class="material-icons">person_outline</i>Profile</a></li>
         <li>
             <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
@@ -83,8 +128,11 @@
     <nav class="top-nav mobile-nav z-depth-1">
         <div class="nav-wrapper" style="padding: 0 12px;">
             <a href="#" data-target="slide-out" class="sidenav-trigger white-text"><i class="material-icons">menu</i></a>
-            <a href="/Trips" class="brand-logo center white-text" style="font-weight:500;font-size:1.3rem;">
-                <i class="material-icons" style="vertical-align:middle;margin-right:6px;font-size:20px;">explore</i>TripMeUp
+            <a href="/Trips" class="brand-logo center white-text" style="font-weight:700;font-size:1.2rem;display:flex;align-items:center;gap:8px;justify-content:center;">
+                <span style="width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#ffeb3b,#ff9800);display:inline-flex;align-items:center;justify-content:center;">
+                    <i class="material-icons" style="font-size:16px;color:#1a1a3e;">explore</i>
+                </span>
+                TripMeUp
             </a>
         </div>
     </nav>
@@ -100,12 +148,15 @@ else
 {
     <nav class="top-nav z-depth-1">
         <div class="nav-wrapper container">
-            <a href="/" class="brand-logo white-text" style="font-weight:500;font-size:1.4rem;display:flex;align-items:center;gap:8px;">
-                <i class="material-icons" style="font-size:22px;">explore</i>TripMeUp
+            <a href="/" class="brand-logo white-text" style="font-weight:700;font-size:1.3rem;display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#ffeb3b,#ff9800);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(255,235,59,0.4);">
+                    <i class="material-icons" style="font-size:18px;color:#1a1a3e;">explore</i>
+                </span>
+                TripMeUp
             </a>
             <ul class="right" style="display:flex;align-items:center;gap:4px;height:100%;">
-                <li><a href="/Account/Login" class="white-text" style="font-weight:400;">Sign in</a></li>
-                <li><a href="/Account/Register" class="btn white blue-text darken-3-text waves-effect" style="margin:0 8px;">Get started</a></li>
+                <li><a href="/Account/Login" class="white-text" style="font-weight:400;opacity:0.85;">Sign in</a></li>
+                <li><a href="/Account/Register" class="btn waves-effect waves-light" style="margin:0 8px;background:#ffeb3b;color:#1a1a3e;font-weight:700;border-radius:50px;box-shadow:0 3px 12px rgba(255,235,59,0.4);">Get started</a></li>
             </ul>
         </div>
     </nav>

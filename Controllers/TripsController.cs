@@ -16,13 +16,15 @@ public class TripsController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IExpenseService _expenseService;
     private readonly ITripPdfService _pdfService;
+    private readonly ISlugService _slugService;
 
-    public TripsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IExpenseService expenseService, ITripPdfService pdfService)
+    public TripsController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IExpenseService expenseService, ITripPdfService pdfService, ISlugService slugService)
     {
         _db = db;
         _userManager = userManager;
         _expenseService = expenseService;
         _pdfService = pdfService;
+        _slugService = slugService;
     }
 
     public async Task<IActionResult> Index()
@@ -60,6 +62,9 @@ public class TripsController : Controller
         _db.Trips.Add(trip);
         await _db.SaveChangesAsync();
 
+        // Generate slug now that we have the Id (used as tie-breaker for duplicates)
+        trip.Slug = await _slugService.GenerateAsync(trip.Name, trip.Id);
+
         // Add owner as member
         _db.TripMembers.Add(new TripMember
         {
@@ -96,9 +101,20 @@ public class TripsController : Controller
         if (!isMember) return Forbid();
 
         var debts = await _expenseService.GetSimplifiedDebtsAsync(id);
+        var balances = await _expenseService.CalculateBalancesAsync(id);
         var budgetByCategory = trip.Expenses
             .GroupBy(e => e.Category)
             .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+
+        var memberBalances = trip.Members
+            .Where(m => m.InviteStatus == InviteStatus.Accepted)
+            .Select(m => (
+                Name: m.User.DisplayName,
+                AvatarInitials: m.User.AvatarInitials,
+                Balance: balances.TryGetValue(m.UserId, out var b) ? b : 0m
+            ))
+            .OrderByDescending(x => x.Balance)
+            .ToList();
 
         var vm = new TripDetailVM
         {
@@ -108,7 +124,8 @@ public class TripsController : Controller
             CurrentUserId = userId,
             TotalBudget = trip.Expenses.Sum(e => e.Amount),
             BudgetByCategory = budgetByCategory,
-            SimplifiedDebts = debts.Select(d => (d.FromName, d.ToName, d.Amount)).ToList()
+            SimplifiedDebts = debts.Select(d => (d.FromName, d.ToName, d.Amount)).ToList(),
+            MemberBalances = memberBalances
         };
 
         return View(vm);
@@ -146,6 +163,9 @@ public class TripsController : Controller
         var trip = await _db.Trips.FindAsync(id);
         if (trip == null) return NotFound();
         if (trip.OwnerId != userId) return Forbid();
+
+        if (trip.Name != model.Name)
+            trip.Slug = await _slugService.GenerateAsync(model.Name, trip.Id);
 
         trip.Name = model.Name;
         trip.Description = model.Description;

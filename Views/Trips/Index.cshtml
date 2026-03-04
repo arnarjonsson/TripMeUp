@@ -17,10 +17,103 @@
     };
 }
 
-<div style="margin-bottom:28px;">
-    <h4 style="font-weight:400;color:#212121;margin:0;">Hey, @(currentUser?.DisplayName ?? "there") 👋</h4>
-    <p style="color:#757575;margin:4px 0 0;">Here are your trips</p>
+<style>
+    .trip-card {
+        display: block;
+        text-decoration: none;
+        margin-bottom: 24px;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+        background: #fff;
+    }
+    .trip-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.14);
+    }
+    .trip-cover {
+        height: 120px;
+        display: flex;
+        align-items: flex-end;
+        padding: 14px 18px;
+        position: relative;
+        overflow: hidden;
+    }
+    .trip-cover::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 30%, rgba(0,0,0,0.28));
+    }
+    .trip-cover .cover-icon {
+        position: absolute;
+        top: 16px; right: 16px;
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.18);
+        display: flex; align-items: center; justify-content: center;
+        backdrop-filter: blur(4px);
+    }
+    .trip-cover .cover-icon i { color: rgba(255,255,255,0.9); font-size: 20px; }
+    .trip-cover .status-chip {
+        position: relative; z-index: 1;
+        font-size: 11px; font-weight: 600;
+        height: 22px; line-height: 22px;
+        border-radius: 50px;
+        padding: 0 10px;
+        letter-spacing: 0.3px;
+    }
+    .trip-body { padding: 16px 18px 18px; }
+    .trip-name { font-size: 1.05rem; font-weight: 600; color: #1a1a2e; margin: 0 0 6px; }
+    .trip-dest { display: flex; align-items: center; gap: 6px; color: #616161; font-size: 13px; margin-bottom: 10px; }
+    .trip-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #9e9e9e; }
+    .trip-budget { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0f0f0; display: flex; align-items: center; gap: 6px; }
+    .new-trip-card {
+        display: block;
+        text-decoration: none;
+        margin-bottom: 24px;
+        border-radius: 16px;
+        min-height: 224px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #d0d0e8;
+        background: transparent;
+        transition: all 0.22s;
+        cursor: pointer;
+    }
+    .new-trip-card:hover {
+        border-color: #3f51b5;
+        background: #f0f2ff;
+        transform: translateY(-3px);
+    }
+    .new-trip-card:hover .new-trip-icon { background: #3f51b5; }
+    .new-trip-card:hover .new-trip-icon i { color: #fff; }
+    .new-trip-icon {
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        background: #e8eaf6;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 12px;
+        transition: background 0.2s;
+    }
+    .new-trip-icon i { color: #3f51b5; font-size: 28px; transition: color 0.2s; }
+    .page-header { margin-bottom: 32px; }
+    .greeting { font-size: 1.7rem; font-weight: 700; color: #1a1a2e; margin: 0 0 4px; }
+    .greeting-sub { color: #757575; margin: 0; }
+    .trips-label { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #9e9e9e; margin-bottom: 16px; }
+</style>
+
+<div class="page-header">
+    <h4 class="greeting">Hey, @(currentUser?.DisplayName ?? "there") 👋</h4>
+    <p class="greeting-sub">Ready for your next adventure?</p>
 </div>
+
+@if (Model.Any())
+{
+    <p class="trips-label">Your trips (@Model.Count)</p>
+}
 
 <div class="row">
     @foreach (var trip in Model)
@@ -30,33 +123,37 @@
         var coverStyle = colorMap.TryGetValue(trip.CoverColor, out var cs) ? cs : "linear-gradient(135deg, #6366f1, #7c3aed)";
         var statusClass = trip.Status.ToString().ToLower();
         var flag = FlagHelper.GetFlag(trip.Destination);
+        var coverIcon = statusClass == "active" ? "flight_takeoff" : statusClass == "completed" ? "check_circle" : "map";
 
         <div class="col s12 m6 l4">
-            <a href="/Trips/@trip.Id" style="display:block;text-decoration:none;margin-bottom:24px;">
-                <div class="card hoverable z-depth-1" style="border-radius:8px;overflow:hidden;transition:box-shadow 0.2s;">
-                    <div class="cover-card" style="background:@coverStyle;min-height:80px;">
-                        <span class="chip status-@statusClass" style="font-size:11px;font-weight:500;height:22px;line-height:22px;">@trip.Status</span>
+            <a href="@(trip.Slug != null ? $"/{trip.Slug}" : $"/Trips/{trip.Id}")" class="trip-card">
+                <div class="trip-cover" style="background:@coverStyle;">
+                    <div class="cover-icon"><i class="material-icons">@coverIcon</i></div>
+                    <span class="chip status-@statusClass status-chip">@trip.Status</span>
+                </div>
+                <div class="trip-body">
+                    <p class="trip-name">@trip.Name</p>
+                    <div class="trip-dest">
+                        <span style="font-size:20px;line-height:1;">@flag</span>
+                        <span>@trip.Destination</span>
                     </div>
-                    <div class="card-content" style="padding:16px;">
-                        <p style="font-size:1.05rem;font-weight:500;color:#212121;margin:0 0 6px;">@trip.Name</p>
-                        <div style="display:flex;align-items:center;gap:6px;color:#757575;font-size:13px;margin-bottom:8px;">
-                            <span style="font-size:18px;line-height:1;">@flag</span>
-                            <span>@trip.Destination</span>
-                        </div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#9e9e9e;">
-                            <span>@trip.StartDate.ToString("MMM d") – @trip.EndDate.ToString("MMM d, yyyy")</span>
-                            <span style="display:flex;align-items:center;gap:3px;">
-                                <i class="material-icons" style="font-size:14px;">group</i>@memberCount
-                            </span>
-                        </div>
-                        @if (totalBudget > 0)
-                        {
-                            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #f5f5f5;display:flex;align-items:center;gap:4px;">
-                                <i class="material-icons" style="font-size:16px;color:#9e9e9e;">account_balance_wallet</i>
-                                <span style="font-size:13px;font-weight:500;color:#424242;">$@totalBudget.ToString("N2") total</span>
-                            </div>
-                        }
+                    <div class="trip-meta">
+                        <span style="display:flex;align-items:center;gap:4px;">
+                            <i class="material-icons" style="font-size:13px;">date_range</i>
+                            @trip.StartDate.ToString("MMM d") – @trip.EndDate.ToString("MMM d, yyyy")
+                        </span>
+                        <span style="display:flex;align-items:center;gap:4px;">
+                            <i class="material-icons" style="font-size:13px;">group</i>@memberCount
+                        </span>
                     </div>
+                    @if (totalBudget > 0)
+                    {
+                        <div class="trip-budget">
+                            <i class="material-icons" style="font-size:15px;color:#9e9e9e;">account_balance_wallet</i>
+                            <span style="font-size:13px;font-weight:600;color:#424242;">$@totalBudget.ToString("N2")</span>
+                            <span style="font-size:12px;color:#bdbdbd;">total</span>
+                        </div>
+                    }
                 </div>
             </a>
         </div>
@@ -64,17 +161,13 @@
 
     <!-- New Trip card -->
     <div class="col s12 m6 l4">
-        <a href="/Trips/Create" style="display:block;text-decoration:none;margin-bottom:24px;">
-            <div class="card z-depth-1" style="border-radius:8px;min-height:180px;display:flex;align-items:center;justify-content:center;border:2px dashed #bdbdbd;background:transparent;transition:all 0.2s;"
-                 onmouseenter="this.style.borderColor='#3f51b5';this.style.background='#e8eaf6'"
-                 onmouseleave="this.style.borderColor='#bdbdbd';this.style.background='transparent'">
-                <div class="center-align">
-                    <div style="width:52px;height:52px;border-radius:50%;background:#e8eaf6;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
-                        <i class="material-icons indigo-text" style="font-size:26px;">add</i>
-                    </div>
-                    <p style="font-weight:500;color:#616161;margin:0;">New Trip</p>
-                    <p style="font-size:12px;color:#9e9e9e;margin:4px 0 0;">Start planning</p>
+        <a href="/Trips/Create" class="new-trip-card">
+            <div class="center-align">
+                <div class="new-trip-icon">
+                    <i class="material-icons">add</i>
                 </div>
+                <p style="font-weight:600;color:#424242;margin:0;font-size:15px;">New Trip</p>
+                <p style="font-size:12px;color:#9e9e9e;margin:4px 0 0;">Start planning</p>
             </div>
         </a>
     </div>
@@ -83,10 +176,12 @@
 @if (!Model.Any())
 {
     <div class="center-align" style="padding:80px 0;">
-        <i class="material-icons" style="font-size:64px;color:#bdbdbd;">flight_takeoff</i>
-        <h5 style="font-weight:400;color:#424242;margin:16px 0 8px;">No trips yet</h5>
+        <div style="width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#e8eaf6,#ede7f6);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+            <i class="material-icons" style="font-size:48px;color:#7c4dff;">flight_takeoff</i>
+        </div>
+        <h5 style="font-weight:700;color:#212121;margin:0 0 8px;">No trips yet</h5>
         <p style="color:#9e9e9e;margin-bottom:28px;">Create your first trip and invite your friends!</p>
-        <a href="/Trips/Create" class="btn btn-large waves-effect waves-light indigo">
+        <a href="/Trips/Create" class="btn btn-large waves-effect waves-light indigo" style="border-radius:50px;padding:0 32px;">
             <i class="material-icons left">add</i>Create a trip
         </a>
     </div>

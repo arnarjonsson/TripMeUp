@@ -30,6 +30,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<ITripPdfService, TripPdfService>();
+builder.Services.AddScoped<ISlugService, SlugService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -42,6 +43,30 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Rewrite /{slug} → /Trips/{id} transparently (browser URL stays as /{slug})
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path.Value ?? "";
+    // Only act on single-segment paths like /tokyo-adventure
+    if (path.Length > 1 && path.StartsWith('/') && !path[1..].Contains('/'))
+    {
+        var slug = path[1..];
+        // Quick pre-check: slugs are lowercase alphanumeric + hyphens only
+        if (System.Text.RegularExpressions.Regex.IsMatch(slug, @"^[a-z0-9][a-z0-9\-]*$"))
+        {
+            var db = ctx.RequestServices.GetRequiredService<ApplicationDbContext>();
+            var trip = await db.Trips
+                .Where(t => t.Slug == slug)
+                .Select(t => new { t.Id })
+                .FirstOrDefaultAsync();
+            if (trip != null)
+                ctx.Request.Path = $"/Trips/{trip.Id}";
+        }
+    }
+    await next(ctx);
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -100,7 +125,7 @@ static async Task SeedTrips(ApplicationDbContext db, ApplicationUser admin, Appl
     var t1End   = DateTime.UtcNow.AddDays(-306);
     var tokyo = new Trip
     {
-        Name = "Tokyo Adventure", Destination = "Tokyo, Japan",
+        Name = "Tokyo Adventure", Slug = "tokyo-adventure", Destination = "Tokyo, Japan",
         Description = "Two weeks exploring Tokyo, Kyoto, and Osaka. Cherry blossom season!",
         StartDate = t1Start, EndDate = t1End, OwnerId = admin.Id,
         Status = TripStatus.Completed, CoverColor = "from-rose-500 to-pink-600",
@@ -155,7 +180,7 @@ static async Task SeedTrips(ApplicationDbContext db, ApplicationUser admin, Appl
     var t2End   = DateTime.UtcNow.AddDays(-176);
     var bcn = new Trip
     {
-        Name = "Barcelona Long Weekend", Destination = "Barcelona, Spain",
+        Name = "Barcelona Long Weekend", Slug = "barcelona-long-weekend", Destination = "Barcelona, Spain",
         Description = "Sun, Gaudí, and tapas. A quick escape to Catalonia.",
         StartDate = t2Start, EndDate = t2End, OwnerId = admin.Id,
         Status = TripStatus.Completed, CoverColor = "from-amber-500 to-orange-600",
@@ -209,7 +234,7 @@ static async Task SeedTrips(ApplicationDbContext db, ApplicationUser admin, Appl
     var t3End   = DateTime.UtcNow.AddDays(-40);
     var nyc = new Trip
     {
-        Name = "NYC Friends Reunion", Destination = "New York City, USA",
+        Name = "NYC Friends Reunion", Slug = "nyc-friends-reunion", Destination = "New York City, USA",
         Description = "Catching up with the old crew — Broadway, bagels, and Central Park.",
         StartDate = t3Start, EndDate = t3End, OwnerId = admin.Id,
         Status = TripStatus.Completed, CoverColor = "from-sky-500 to-blue-600",
@@ -265,7 +290,7 @@ static async Task SeedTrips(ApplicationDbContext db, ApplicationUser admin, Appl
     var t4End   = DateTime.UtcNow.AddDays(70);
     var amalfi = new Trip
     {
-        Name = "Amalfi Coast Road Trip", Destination = "Amalfi Coast, Italy",
+        Name = "Amalfi Coast Road Trip", Slug = "amalfi-coast-road-trip", Destination = "Amalfi Coast, Italy",
         Description = "Driving the SS163 from Sorrento to Salerno. Limoncello mandatory.",
         StartDate = t4Start, EndDate = t4End, OwnerId = admin.Id,
         Status = TripStatus.Planning, CoverColor = "from-emerald-500 to-teal-600",
@@ -325,7 +350,7 @@ static async Task SeedTrips(ApplicationDbContext db, ApplicationUser admin, Appl
     var t5End   = DateTime.UtcNow.AddDays(163);
     var iceland = new Trip
     {
-        Name = "Iceland Northern Lights", Destination = "Reykjavik, Iceland",
+        Name = "Iceland Northern Lights", Slug = "iceland-northern-lights", Destination = "Reykjavik, Iceland",
         Description = "Chasing the aurora borealis. Golden Circle, Blue Lagoon, and glaciers.",
         StartDate = t5Start, EndDate = t5End, OwnerId = admin.Id,
         Status = TripStatus.Planning, CoverColor = "from-purple-500 to-fuchsia-600",

@@ -28,6 +28,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
              .WithMany(u => u.OwnedTrips)
              .HasForeignKey(t => t.OwnerId)
              .OnDelete(DeleteBehavior.Restrict);
+
+            // Unique index on Slug — filtered to exclude NULLs (existing trips without slugs)
+            e.HasIndex(t => t.Slug)
+             .IsUnique()
+             .HasFilter("[Slug] IS NOT NULL");
         });
 
         builder.Entity<TripMember>(e =>

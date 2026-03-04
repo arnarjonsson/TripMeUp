@@ -11,4 +11,5 @@ public class TripDetailVM
     public decimal TotalBudget { get; set; }
     public Dictionary<ExpenseCategory, decimal> BudgetByCategory { get; set; } = new();
     public List<(string FromName, string ToName, decimal Amount)> SimplifiedDebts { get; set; } = new();
+    public List<(string Name, string AvatarInitials, decimal Balance)> MemberBalances { get; set; } = new();
 }
